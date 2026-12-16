@@ -378,3 +378,13 @@ do servidor e passam pelo roteador.
 
 Vulnerabilidades conhecidas das dependências, imagem Docker e scripts de backup, testes de carga, e
 comportamento em rede com IPv6 (indisponível no ambiente).
+
+## Complemento de 16/12/2026
+
+Segunda leitura, depois do merge do PR 1, encontrou dois pontos fora da lista acima. Ambos foram corrigidos com
+teste que reproduz a falha.
+
+| # | Gravidade | Achado | Correção | Teste |
+|---|---|---|---|---|
+| 15 | Média | SMTP sem TLS direto (`secure: false`) usava STARTTLS só se o servidor o anunciasse. Um intermediário que suprimisse o anúncio recebia a senha SMTP em claro. | `requireTLS` sempre que a conexão não começa cifrada; só a liberação de desenvolvimento (`ALLOW_PRIVATE_INTEGRATION_HOSTS`, servidores locais de teste) dispensa. | `apps/api/test/unit/smtp-options.test.ts` |
+| 16 | Baixa | Entidade numérica fora do Unicode no OFX (`&#99999999;`) lançava `RangeError`: a prévia respondia 500 e o trabalho de importação falhava até virar `dead`. | A entidade vira U+FFFD e a leitura continua. | `packages/core/test/parsers/ofx.test.ts` |

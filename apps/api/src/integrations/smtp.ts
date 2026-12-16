@@ -12,19 +12,29 @@ export class SmtpError extends Error {
   }
 }
 
-/** Transporte SMTP para o endereço já conferido (mesma proteção do safeFetch); TLS valida o nome original. */
-async function transportFor(config: SmtpConfig, secret: string | null, allowPrivate: boolean) {
-  const target = await resolveSafeAddress(config.host, allowPrivate);
-  return nodemailer.createTransport({
-    host: target.address,
+/**
+ * Opções do transporte para o endereço já conferido; TLS valida o nome original.
+ * Sem TLS direto, STARTTLS é obrigatório: um intermediário que suprima o anúncio de STARTTLS não recebe a
+ * senha em claro. Só a liberação de desenvolvimento (servidores locais de teste) dispensa a exigência.
+ */
+export function smtpTransportOptions(config: SmtpConfig, secret: string | null, address: string, allowPrivate: boolean) {
+  return {
+    host: address,
     port: config.port,
     secure: config.secure,
+    requireTLS: !config.secure && !allowPrivate,
     ...(config.user ? { auth: { user: config.user, pass: secret ?? '' } } : {}),
     tls: { servername: config.host },
     connectionTimeout: TIMEOUT_MS,
     greetingTimeout: TIMEOUT_MS,
     socketTimeout: TIMEOUT_MS,
-  });
+  };
+}
+
+/** Transporte SMTP para o endereço conferido (mesma proteção do safeFetch). */
+async function transportFor(config: SmtpConfig, secret: string | null, allowPrivate: boolean) {
+  const target = await resolveSafeAddress(config.host, allowPrivate);
+  return nodemailer.createTransport(smtpTransportOptions(config, secret, target.address, allowPrivate));
 }
 
 function smtpMessage(error: unknown, secret: string | null): string {

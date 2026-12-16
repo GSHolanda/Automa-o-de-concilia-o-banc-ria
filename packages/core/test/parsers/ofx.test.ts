@@ -103,6 +103,12 @@ describe('parseOfx (SGML 1.x)', () => {
     });
   });
 
+  it('entidade numérica fora do Unicode vira caractere de substituição, sem interromper a leitura', () => {
+    const content = SGML.replace('PAGTO TITULO &amp; JUROS', 'PAGTO &#99999999; JUROS &#65;');
+    expect(() => parseOfx(content)).not.toThrow();
+    expect(parseOfx(content)[0]?.transactions[2]?.memo).toBe('PAGTO \uFFFD JUROS A');
+  });
+
   it('separa transação inválida como erro sem perder as demais', () => {
     expect(statement?.transactions).toHaveLength(3);
     expect(statement?.errors).toHaveLength(1);
